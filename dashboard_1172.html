@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Práctica 7 — IPN ESCOM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    background: #F5F5F7;
+    color: #222;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0D2C5C 0%, #1B3A6F 100%);
+    color: white;
+    padding: 20px 28px;
+    border-radius: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(13,44,92,0.15);
+  }
+  header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  header .sub { font-size: 12px; opacity: 0.85; }
+  .id-badge {
+    background: #7B1B1B;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(123,27,27,0.3);
+  }
+  .id-badge .label { font-size: 10px; opacity: 0.85; font-weight: 500; }
+  .id-badge .val { font-size: 18px; margin-top: 2px; }
+  /* Filtros */
+  .filtros {
+    background: white;
+    padding: 14px 20px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .filtros label {
+    font-size: 11px;
+    color: #555;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .filtros select {
+    padding: 6px 12px;
+    border: 1px solid #D5D5DA;
+    border-radius: 6px;
+    font-size: 13px;
+    background: white;
+    cursor: pointer;
+    color: #0D2C5C;
+    font-weight: 500;
+  }
+  .filtros select:hover { border-color: #0D2C5C; }
+  .reset-btn {
+    margin-left: auto;
+    background: #0D2C5C;
+    color: white;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .reset-btn:hover { background: #1B3A6F; }
+  /* Grid */
+  .row { display: grid; gap: 14px; margin-bottom: 14px; }
+  .row-kpi { grid-template-columns: repeat(4, 1fr); }
+  .row-2 { grid-template-columns: 1.5fr 1fr; }
+  .row-3 { grid-template-columns: 1fr 1.5fr; }
+  /* Cards */
+  .card {
+    background: white;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid #ECECF0;
+  }
+  .card h3 {
+    font-size: 13px;
+    color: #0D2C5C;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h3::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: #7B1B1B;
+    border-radius: 2px;
+  }
+  /* KPI */
+  .kpi { display: flex; flex-direction: column; }
+  .kpi .lbl {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .kpi .val {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0D2C5C;
+    line-height: 1.1;
+  }
+  .kpi .val.small { font-size: 14px; line-height: 1.3; }
+  .kpi .sub {
+    font-size: 11px;
+    color: #7B1B1B;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  /* Chart */
+  .chart-box { position: relative; height: 240px; }
+  .chart-box.small { height: 180px; }
+  .chart-box.large { height: 280px; }
+  /* Tabla top */
+  .top-list { font-size: 12px; }
+  .top-list .item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #F0F0F4;
+  }
+  .top-list .item:last-child { border-bottom: none; }
+  .top-list .rank {
+    color: #7B1B1B;
+    font-weight: 700;
+    margin-right: 8px;
+    width: 18px;
+  }
+  .top-list .nombre { flex: 1; color: #333; }
+  .top-list .valor { color: #0D2C5C; font-weight: 600; }
+  /* Hipótesis */
+  .hipotesis-box {
+    background: #FFF5F5;
+    border: 1px solid #F0D0D0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .hipotesis-box.confirmada { background: #F0FBF4; border-color: #C3E6CB; }
+  .hipotesis-box .veredicto {
+    font-weight: 700;
+    color: #7B1B1B;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .hipotesis-box.confirmada .veredicto { color: #1B7B3F; }
+  /* Footer */
+  footer {
+    text-align: center;
+    color: #888;
+    font-size: 11px;
+    padding: 16px 0;
+    margin-top: 16px;
+  }
+  footer span { color: #0D2C5C; font-weight: 600; }
+  @media (max-width: 1000px) {
+    .row-kpi { grid-template-columns: repeat(2, 1fr); }
+    .row-2, .row-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <h1>Práctica 7 · Dashboard de Ventas</h1>
+      <div class="sub">Superstore Sales Dataset · Apache Spark + Power BI · IPN ESCOM Big Data</div>
+    </div>
+    <div class="id-badge">
+      <div class="label">id_estudiante</div>
+      <div class="val">1172</div>
+    </div>
+  </header>
+
+  <!-- FILTROS -->
+  <div class="filtros">
+    <label>Región:</label>
+    <select id="fRegion">
+      <option value="">Todas</option>
+    </select>
+    <label>Categoría:</label>
+    <select id="fCat">
+      <option value="">Todas</option>
+    </select>
+    <label>Año:</label>
+    <select id="fYear">
+      <option value="">Todos</option>
+    </select>
+    <button class="reset-btn" onclick="resetFiltros()">↻ Reiniciar</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="row row-kpi">
+    <div class="card kpi">
+      <div class="lbl">Ventas totales</div>
+      <div class="val" id="kpiVentas">$2.26M</div>
+      <div class="sub" id="kpiTrans">9,800 transacciones</div>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Top cliente</div>
+      <div class="val small" id="kpiCliente">Sean Miller</div>
+      <div class="sub" id="kpiClienteVal">$25,043.05</div>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Top producto</div>
+      <div class="val small" id="kpiProd">Canon imageCLASS 2200</div>
+      <div class="sub" id="kpiProdVal">$61,599.82</div>
+    </div>
+    <div class="card kpi">
+      <div class="lbl">Cobertura</div>
+      <div class="val small" id="kpiCob">49 estados · 4 regiones</div>
+      <div class="sub" id="kpiCobSub">2015 — 2018</div>
+    </div>
+  </div>
+
+  <!-- FILA 2: ESTADO + REGIÓN -->
+  <div class="row row-2">
+    <div class="card">
+      <h3>Ventas por estado · Top 12</h3>
+      <div class="chart-box"><canvas id="chartEstado"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Ventas por región</h3>
+      <div class="chart-box"><canvas id="chartRegion"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FILA 3: CATEGORÍA + TENDENCIA -->
+  <div class="row row-3">
+    <div class="card">
+      <h3>Ventas por categoría</h3>
+      <div class="chart-box"><canvas id="chartCat"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Tendencia mensual de ventas</h3>
+      <div class="chart-box"><canvas id="chartMes"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FILA 4: SUBCATEGORÍA + TOP CLIENTES -->
+  <div class="row row-2">
+    <div class="card">
+      <h3>Ventas por subcategoría</h3>
+      <div class="chart-box large"><canvas id="chartSub"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Top 10 clientes por gasto</h3>
+      <div class="top-list" id="topClientes"></div>
+    </div>
+  </div>
+
+  <!-- FILA 5: HIPÓTESIS -->
+  <div class="card">
+    <h3>Validación de hipótesis · Región West + Segmento Corporate</h3>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:center;">
+      <div class="chart-box small"><canvas id="chartHip"></canvas></div>
+      <div>
+        <div style="font-size:11px;color:#666;font-style:italic;margin-bottom:8px;line-height:1.4">
+          Hipótesis: en West, el segmento Corporate concentra más del 30% de su gasto en la categoría Technology.
+        </div>
+        <div class="hipotesis-box" id="hipResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Boleta <span>2022500172</span> · id_estudiante <span>1172</span> ·
+    Procesado con <span>Apache Spark (PySpark)</span> ·
+    Dataset: Superstore Sales (Kaggle)
+  </footer>
+
+</div>
+
+<script>
+const D = {"idEstudiante": "1172", "boleta": "2022500172", "totales": {"ventas": 2261536.78, "transacciones": 9800, "clientes": 793, "productos": 1849, "estados": 49, "rango": ["2015-01-03", "2018-12-30"]}, "porRegion": [["West", 710219.68], ["East", 669518.73], ["Central", 492646.91], ["South", 389151.46]], "porEstado": [["California", 446306.46], ["New York", 306361.15], ["Texas", 168572.53], ["Washington", 135206.85], ["Pennsylvania", 116276.65], ["Florida", 88436.53], ["Illinois", 79236.52], ["Michigan", 76136.07], ["Ohio", 75130.35], ["Virginia", 70636.72], ["North Carolina", 55165.96], ["Indiana", 48718.4], ["Georgia", 48219.11], ["Kentucky", 36458.39], ["Arizona", 35272.66], ["New Jersey", 34610.97], ["Colorado", 31841.6], ["Wisconsin", 31173.43], ["Tennessee", 30661.87], ["Minnesota", 29863.15], ["Massachusetts", 28634.43], ["Delaware", 27323.0], ["Maryland", 23705.52], ["Rhode Island", 22525.03], ["Missouri", 22205.15], ["Oklahoma", 19683.39], ["Alabama", 19510.64], ["Oregon", 17284.46], ["Nevada", 16729.1], ["Connecticut", 13384.36], ["Arkansas", 11678.13], ["Utah", 11220.06], ["Mississippi", 10771.34], ["Louisiana", 9131.05], ["Vermont", 8929.37], ["South Carolina", 8481.71], ["Nebraska", 7464.93], ["New Hampshire", 7292.52], ["Montana", 5589.35], ["New Mexico", 4783.52], ["Iowa", 4443.56], ["Idaho", 4382.49], ["Kansas", 2914.31], ["District of Columbia", 2865.02], ["Wyoming", 1603.14], ["South Dakota", 1315.56], ["Maine", 1270.53], ["West Virginia", 1209.82], ["North Dakota", 919.91]], "porCat": [["Technology", 827455.87, 456.4, 1813], ["Furniture", 728658.58, 350.65, 2078], ["Office Supplies", 705422.33, 119.38, 5909]], "porSub": [["Technology", "Phones", 327782.45, 374.18, 876], ["Furniture", "Chairs", 322822.73, 531.83, 607], ["Office Supplies", "Storage", 219343.39, 263.63, 832], ["Furniture", "Tables", 202810.63, 645.89, 314], ["Office Supplies", "Binders", 200028.78, 134.07, 1492], ["Technology", "Machines", 189238.63, 1645.55, 115], ["Technology", "Accessories", 164186.7, 217.18, 756], ["Technology", "Copiers", 146248.09, 2215.88, 66], ["Furniture", "Bookcases", 113813.2, 503.6, 226], ["Office Supplies", "Appliances", 104618.4, 227.93, 459], ["Furniture", "Furnishings", 89212.02, 95.82, 931], ["Office Supplies", "Paper", 76828.3, 57.42, 1338], ["Office Supplies", "Supplies", 46420.31, 252.28, 184], ["Office Supplies", "Art", 26705.41, 34.02, 785], ["Office Supplies", "Envelopes", 16128.05, 65.03, 248], ["Office Supplies", "Labels", 12347.73, 34.59, 357], ["Office Supplies", "Fasteners", 3001.96, 14.03, 214]], "top10Cli": [["Sean Miller", 25043.05], ["Tamara Chand", 19052.22], ["Raymond Buch", 15117.34], ["Tom Ashbrook", 14595.62], ["Adrian Barton", 14473.57], ["Ken Lonsdale", 14175.23], ["Sanjit Chand", 14142.33], ["Hunter Lopez", 12873.3], ["Sanjit Engle", 12209.44], ["Christopher Conant", 12129.07]], "top5Prod": [["Canon imageCLASS 2200 Advanced Copier", 61599.82], ["Fellowes PB500 Electric Punch Plastic Comb Binding Machine with Manual Bind", 27453.38], ["Cisco TelePresence System EX90 Videoconferencing Unit", 22638.48], ["HON 5400 Series Task Chairs for Big and Tall", 21870.58], ["GBC DocuBind TL300 Electric Binding System", 19823.48]], "porMes": [[2015, 1, 14205.71], [2015, 2, 4519.89], [2015, 3, 55205.8], [2015, 4, 27906.86], [2015, 5, 23644.3], [2015, 6, 34322.94], [2015, 7, 33781.54], [2015, 8, 27117.54], [2015, 9, 81623.53], [2015, 10, 31453.39], [2015, 11, 77907.66], [2015, 12, 68167.06], [2016, 1, 18066.96], [2016, 2, 11951.41], [2016, 3, 32339.32], [2016, 4, 34154.47], [2016, 5, 29959.53], [2016, 6, 23599.37], [2016, 7, 28608.26], [2016, 8, 36818.34], [2016, 9, 63133.61], [2016, 10, 31011.74], [2016, 11, 75249.4], [2016, 12, 74543.6], [2017, 1, 18542.49], [2017, 2, 22978.82], [2017, 3, 51165.06], [2017, 4, 38679.77], [2017, 5, 56656.91], [2017, 6, 39724.49], [2017, 7, 38320.78], [2017, 8, 30542.2], [2017, 9, 69193.39], [2017, 10, 59583.03], [2017, 11, 79066.5], [2017, 12, 95739.12], [2018, 1, 43476.47], [2018, 2, 19921.0], [2018, 3, 58863.41], [2018, 4, 35541.91], [2018, 5, 43825.98], [2018, 6, 48190.73], [2018, 7, 44825.1], [2018, 8, 62837.85], [2018, 9, 86152.89], [2018, 10, 77448.13], [2018, 11, 117938.16], [2018, 12, 83030.39]], "hipotesis": [["Furniture", 77878.01, 35.4], ["Office Supplies", 76721.24, 34.87], ["Technology", 65419.02, 29.73]], "hipBaseTotal": 220018.28, "rcat": [["Central", "Furniture", 160317.46], ["Central", "Office Supplies", 163590.24], ["Central", "Technology", 168739.21], ["East", "Furniture", 206461.39], ["East", "Office Supplies", 199940.81], ["East", "Technology", 263116.53], ["South", "Furniture", 116531.48], ["South", "Office Supplies", 124424.77], ["South", "Technology", 148195.21], ["West", "Furniture", 245348.25], ["West", "Office Supplies", 217466.51], ["West", "Technology", 247404.93]], "rmes": [["Central", 2015, 1, 1533.97], ["Central", 2015, 2, 1233.17], ["Central", 2015, 3, 5827.6], ["Central", 2015, 4, 3712.34], ["Central", 2015, 5, 4044.52], ["Central", 2015, 6, 9374.11], ["Central", 2015, 7, 6740.57], ["Central", 2015, 8, 3022.18], ["Central", 2015, 9, 34254.87], ["Central", 2015, 10, 8965.76], ["Central", 2015, 11, 13904.46], ["Central", 2015, 12, 10306.97], ["Central", 2016, 1, 2510.51], ["Central", 2016, 2, 2527.59], ["Central", 2016, 3, 6281.22], ["Central", 2016, 4, 11642.06], ["Central", 2016, 5, 8623.9], ["Central", 2016, 6, 3713.19], ["Central", 2016, 7, 7605.57], ["Central", 2016, 8, 9301.45], ["Central", 2016, 9, 7578.52], ["Central", 2016, 10, 7000.49], ["Central", 2016, 11, 18903.09], ["Central", 2016, 12, 16737.6], ["Central", 2017, 1, 5942.16], ["Central", 2017, 2, 1115.73], ["Central", 2017, 3, 12603.0], ["Central", 2017, 4, 7462.35], ["Central", 2017, 5, 11743.96], ["Central", 2017, 6, 6553.15], ["Central", 2017, 7, 7953.28], ["Central", 2017, 8, 6982.55], ["Central", 2017, 9, 17270.1], ["Central", 2017, 10, 25801.96], ["Central", 2017, 11, 16910.32], ["Central", 2017, 12, 25335.32], ["Central", 2018, 1, 21195.76], ["Central", 2018, 2, 3334.82], ["Central", 2018, 3, 15504.58], ["Central", 2018, 4, 3383.12], ["Central", 2018, 5, 11396.89], ["Central", 2018, 6, 8494.44], ["Central", 2018, 7, 8870.84], ["Central", 2018, 8, 6252.99], ["Central", 2018, 9, 17343.0], ["Central", 2018, 10, 11812.85], ["Central", 2018, 11, 15154.98], ["Central", 2018, 12, 18883.07], ["East", 2015, 1, 436.17], ["East", 2015, 2, 199.78], ["East", 2015, 3, 5458.18], ["East", 2015, 4, 3054.91], ["East", 2015, 5, 7250.1], ["East", 2015, 6, 10759.16], ["East", 2015, 7, 3403.3], ["East", 2015, 8, 4582.45], ["East", 2015, 9, 25292.79], ["East", 2015, 10, 8945.12], ["East", 2015, 11, 33573.2], ["East", 2015, 12, 24697.68], ["East", 2016, 1, 4563.88], ["East", 2016, 2, 6463.13], ["East", 2016, 3, 3467.54], ["East", 2016, 4, 7778.8], ["East", 2016, 5, 7309.27], ["East", 2016, 6, 7442.99], ["East", 2016, 7, 11715.6], ["East", 2016, 8, 9383.78], ["East", 2016, 9, 29401.01], ["East", 2016, 10, 6302.03], ["East", 2016, 11, 34724.76], ["East", 2016, 12, 24672.41], ["East", 2017, 1, 4860.09], ["East", 2017, 2, 3149.82], ["East", 2017, 3, 16764.86], ["East", 2017, 4, 17769.7], ["East", 2017, 5, 22258.46], ["East", 2017, 6, 11188.45], ["East", 2017, 7, 8524.2], ["East", 2017, 8, 8691.78], ["East", 2017, 9, 20198.52], ["East", 2017, 10, 15065.46], ["East", 2017, 11, 22636.62], ["East", 2017, 12, 27403.58], ["East", 2018, 1, 5383.28], ["East", 2018, 2, 4968.52], ["East", 2018, 3, 7691.02], ["East", 2018, 4, 9251.28], ["East", 2018, 5, 6119.37], ["East", 2018, 6, 14917.43], ["East", 2018, 7, 12321.82], ["East", 2018, 8, 20741.95], ["East", 2018, 9, 31520.15], ["East", 2018, 10, 32295.24], ["East", 2018, 11, 45633.64], ["East", 2018, 12, 19285.49], ["South", 2015, 1, 9296.84], ["South", 2015, 2, 2028.99], ["South", 2015, 3, 32911.12], ["South", 2015, 4, 12069.25], ["South", 2015, 5, 5779.24], ["South", 2015, 6, 4560.25], ["South", 2015, 7, 1829.12], ["South", 2015, 8, 6769.96], ["South", 2015, 9, 7175.34], ["South", 2015, 10, 4813.75], ["South", 2015, 11, 7385.07], ["South", 2015, 12, 8755.97], ["South", 2016, 1, 4965.83], ["South", 2016, 2, 1156.51], ["South", 2016, 3, 10322.09], ["South", 2016, 4, 5718.33], ["South", 2016, 5, 1983.7], ["South", 2016, 6, 7354.25], ["South", 2016, 7, 2197.27], ["South", 2016, 8, 5584.75], ["South", 2016, 9, 13591.51], ["South", 2016, 10, 4085.73], ["South", 2016, 11, 7795.82], ["South", 2016, 12, 5320.28], ["South", 2017, 1, 4082.43], ["South", 2017, 2, 15613.1], ["South", 2017, 3, 4238.17], ["South", 2017, 4, 2965.71], ["South", 2017, 5, 11960.23], ["South", 2017, 6, 3455.88], ["South", 2017, 7, 6562.42], ["South", 2017, 8, 3050.01], ["South", 2017, 9, 12023.45], ["South", 2017, 10, 3090.91], ["South", 2017, 11, 15596.56], ["South", 2017, 12, 10897.02], ["South", 2018, 1, 4815.59], ["South", 2018, 2, 2182.87], ["South", 2018, 3, 6643.72], ["South", 2018, 4, 9447.75], ["South", 2018, 5, 10943.74], ["South", 2018, 6, 8933.92], ["South", 2018, 7, 2864.9], ["South", 2018, 8, 10371.53], ["South", 2018, 9, 10182.52], ["South", 2018, 10, 12136.95], ["South", 2018, 11, 28431.33], ["South", 2018, 12, 15209.74], ["West", 2015, 1, 2938.72], ["West", 2015, 2, 1057.96], ["West", 2015, 3, 11008.9], ["West", 2015, 4, 9070.36], ["West", 2015, 5, 6570.44], ["West", 2015, 6, 9629.42], ["West", 2015, 7, 21808.55], ["West", 2015, 8, 12742.95], ["West", 2015, 9, 14900.54], ["West", 2015, 10, 8728.76], ["West", 2015, 11, 23044.94], ["West", 2015, 12, 24406.44], ["West", 2016, 1, 6026.74], ["West", 2016, 2, 1804.18], ["West", 2016, 3, 12268.47], ["West", 2016, 4, 9015.28], ["West", 2016, 5, 12042.66], ["West", 2016, 6, 5088.95], ["West", 2016, 7, 7089.83], ["West", 2016, 8, 12548.36], ["West", 2016, 9, 12562.57], ["West", 2016, 10, 13623.49], ["West", 2016, 11, 13825.73], ["West", 2016, 12, 27813.31], ["West", 2017, 1, 3657.82], ["West", 2017, 2, 3100.16], ["West", 2017, 3, 17559.03], ["West", 2017, 4, 10482.01], ["West", 2017, 5, 10694.25], ["West", 2017, 6, 18527.01], ["West", 2017, 7, 15280.88], ["West", 2017, 8, 11817.85], ["West", 2017, 9, 19701.32], ["West", 2017, 10, 15624.69], ["West", 2017, 11, 23923.0], ["West", 2017, 12, 32103.2], ["West", 2018, 1, 12081.84], ["West", 2018, 2, 9434.78], ["West", 2018, 3, 29024.1], ["West", 2018, 4, 13459.75], ["West", 2018, 5, 15365.99], ["West", 2018, 6, 15844.94], ["West", 2018, 7, 20767.54], ["West", 2018, 8, 25471.37], ["West", 2018, 9, 27107.22], ["West", 2018, 10, 21203.09], ["West", 2018, 11, 28718.21], ["West", 2018, 12, 29652.1]]};
+
+// ── Paleta IPN ──
+const C = {
+  azul:   '#0D2C5C',
+  guinda: '#7B1B1B',
+  paleta: ['#0D2C5C','#7B1B1B','#3D5A80','#A53860','#5C7AA8','#B73F5A','#8B95B3'],
+  grid:   '#EEEEEE',
+  text:   '#444444',
+};
+
+Chart.defaults.font.family = "'Segoe UI', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = C.text;
+
+const fmt = v => '$' + Math.round(v).toLocaleString('en-US');
+const fmtK = v => v >= 1000 ? '$' + (v/1000).toFixed(0) + 'K' : '$' + Math.round(v);
+
+// ── Estado actual de filtros ──
+let filtro = { region: '', cat: '', year: '' };
+let charts = {};
+
+// ── Poblar selects ──
+function poblarFiltros() {
+  const regiones = [...new Set(D.porRegion.map(r=>r[0]))];
+  const cats = [...new Set(D.porCat.map(c=>c[0]))];
+  const anios = [...new Set(D.porMes.map(m=>m[0]))].sort();
+  regiones.forEach(r => document.getElementById('fRegion').innerHTML +=
+    `<option value="${r}">${r}</option>`);
+  cats.forEach(c => document.getElementById('fCat').innerHTML +=
+    `<option value="${c}">${c}</option>`);
+  anios.forEach(a => document.getElementById('fYear').innerHTML +=
+    `<option value="${a}">${a}</option>`);
+}
+
+// ── Filtrar datos ──
+function aplicarFiltros() {
+  // 1) Total ventas filtradas (aproximado usando los cruces)
+  let ventas, trans;
+  let datosRegion = D.porRegion;
+  let datosCat    = D.porCat;
+  let datosEstado = D.porEstado;
+  let datosMes    = D.porMes;
+
+  // Filtrar por región
+  if (filtro.region) {
+    datosCat = D.rcat
+      .filter(r => r[0] === filtro.region)
+      .map(r => [r[1], r[2], 0, 0]);
+    datosRegion = D.porRegion.filter(r => r[0] === filtro.region);
+    datosMes = D.rmes
+      .filter(r => r[0] === filtro.region)
+      .map(r => [r[1], r[2], r[3]]);
+  }
+
+  // Filtrar por categoría
+  if (filtro.cat) {
+    datosCat = datosCat.filter(c => c[0] === filtro.cat);
+  }
+
+  // Filtrar por año
+  if (filtro.year) {
+    datosMes = datosMes.filter(m => m[0] === parseInt(filtro.year));
+  }
+
+  // Recalcular KPIs
+  ventas = datosCat.reduce((s, c) => s + c[1], 0);
+
+  document.getElementById('kpiVentas').textContent = fmt(ventas);
+  document.getElementById('kpiTrans').textContent =
+    (filtro.region || filtro.cat || filtro.year ? '(filtrado)' : '9,800 transacciones');
+
+  // Actualizar charts
+  actualizarChart('chartRegion', datosRegion);
+  actualizarChart('chartCat',    datosCat);
+  actualizarChart('chartMes',    datosMes);
+  actualizarChart('chartEstado', datosEstado);
+}
+
+function resetFiltros() {
+  filtro = { region: '', cat: '', year: '' };
+  document.getElementById('fRegion').value = '';
+  document.getElementById('fCat').value = '';
+  document.getElementById('fYear').value = '';
+  aplicarFiltros();
+}
+
+// ── Eventos ──
+document.getElementById('fRegion').onchange = e => { filtro.region = e.target.value; aplicarFiltros(); };
+document.getElementById('fCat').onchange    = e => { filtro.cat    = e.target.value; aplicarFiltros(); };
+document.getElementById('fYear').onchange   = e => { filtro.year   = e.target.value; aplicarFiltros(); };
+
+// ── Crear charts ──
+function crearChartRegion() {
+  const ctx = document.getElementById('chartRegion').getContext('2d');
+  charts.chartRegion = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.porRegion.map(r => r[0]),
+      datasets: [{
+        data: D.porRegion.map(r => r[1]),
+        backgroundColor: C.paleta,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: fmtK }, grid: { color: C.grid } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function crearChartEstado() {
+  const top12 = D.porEstado.slice(0, 12);
+  const ctx = document.getElementById('chartEstado').getContext('2d');
+  charts.chartEstado = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top12.map(r => r[0]),
+      datasets: [{
+        data: top12.map(r => r[1]),
+        backgroundColor: top12.map((_, i) => i === 0 ? C.guinda : C.azul),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { callback: fmtK }, grid: { color: C.grid } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function crearChartCat() {
+  const ctx = document.getElementById('chartCat').getContext('2d');
+  charts.chartCat = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: D.porCat.map(c => c[0]),
+      datasets: [{
+        data: D.porCat.map(c => c[1]),
+        backgroundColor: [C.azul, C.guinda, '#3D5A80'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 10, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + fmt(ctx.raw) } }
+      }
+    }
+  });
+}
+
+function crearChartMes() {
+  const labels = D.porMes.map(m => m[0] + '-' + String(m[1]).padStart(2,'0'));
+  const ctx = document.getElementById('chartMes').getContext('2d');
+  charts.chartMes = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: D.porMes.map(m => m[2]),
+        borderColor: C.azul,
+        backgroundColor: 'rgba(13,44,92,0.08)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: C.guinda,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: fmtK }, grid: { color: C.grid } },
+        x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function crearChartSub() {
+  const top10 = D.porSub.slice(0, 10);
+  const ctx = document.getElementById('chartSub').getContext('2d');
+  charts.chartSub = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: top10.map(s => s[1]),
+      datasets: [{
+        label: 'Ventas',
+        data: top10.map(s => s[2]),
+        backgroundColor: top10.map(s =>
+          s[0] === 'Technology' ? C.azul :
+          s[0] === 'Furniture'  ? C.guinda : '#3D5A80'),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { callback: fmtK }, grid: { color: C.grid } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function crearChartHip() {
+  const ctx = document.getElementById('chartHip').getContext('2d');
+  charts.chartHip = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.hipotesis.map(h => h[0]),
+      datasets: [{
+        data: D.hipotesis.map(h => h[2]),
+        backgroundColor: D.hipotesis.map(h =>
+          h[0] === 'Technology' ? C.guinda :
+          h[0] === D.hipotesis[0][0] ? C.azul : '#5C7AA8'),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.raw + '%' } }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 50,
+          ticks: { callback: v => v + '%' },
+          grid: { color: C.grid }
+        },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function pintarTopClientes() {
+  const html = D.top10Cli.map((c, i) =>
+    `<div class="item"><span class="rank">${i+1}</span>
+     <span class="nombre">${c[0]}</span>
+     <span class="valor">${fmt(c[1])}</span></div>`
+  ).join('');
+  document.getElementById('topClientes').innerHTML = html;
+}
+
+function pintarHipotesis() {
+  const tech = D.hipotesis.find(h => h[0] === 'Technology');
+  const lider = D.hipotesis[0];
+  const pctTech = tech ? tech[2] : 0;
+  const confirmada = pctTech > 30;
+  const box = document.getElementById('hipResult');
+  box.classList.toggle('confirmada', confirmada);
+  box.innerHTML = `
+    <div class="veredicto">${confirmada ? '✓ HIPÓTESIS CONFIRMADA' : '✗ HIPÓTESIS REFUTADA'}</div>
+    Technology representa el <b>${pctTech}%</b> de las ventas Corporate en West
+    ${confirmada
+      ? `(supera el umbral del 30%).`
+      : `(no supera el 30%). La categoría líder real es <b>${lider[0]}</b> con <b>${lider[2]}%</b>.`}
+    <br><br>Total subconjunto: <b>${fmt(D.hipBaseTotal)}</b>
+  `;
+}
+
+function actualizarChart(id, datos) {
+  if (!charts[id]) return;
+  if (id === 'chartRegion') {
+    charts[id].data.labels = datos.map(d => d[0]);
+    charts[id].data.datasets[0].data = datos.map(d => d[1]);
+  } else if (id === 'chartCat') {
+    charts[id].data.labels = datos.map(d => d[0]);
+    charts[id].data.datasets[0].data = datos.map(d => d[1]);
+  } else if (id === 'chartMes') {
+    charts[id].data.labels = datos.map(m => m[0] + '-' + String(m[1]).padStart(2,'0'));
+    charts[id].data.datasets[0].data = datos.map(m => m[2]);
+  }
+  charts[id].update();
+}
+
+// ── Init ──
+poblarFiltros();
+crearChartRegion();
+crearChartEstado();
+crearChartCat();
+crearChartMes();
+crearChartSub();
+crearChartHip();
+pintarTopClientes();
+pintarHipotesis();
+</script>
+</body>
+</html>
